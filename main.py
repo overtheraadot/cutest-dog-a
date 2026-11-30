@@ -80,6 +80,7 @@ def make_background():
         gd.ellipse([cx - r, cy - r, cx + r, cy + r],
                    fill=(255, 244, 200, a))
     bg = Image.alpha_composite(bg.convert("RGBA"), glow)
+    del glow, gd  # free the full-size glow layer promptly (peak memory)
     d = ImageDraw.Draw(bg)
     # distant soft hills
     d.ellipse(B(-220, 560, 620, 760), fill=HILL + (255,))
@@ -138,6 +139,7 @@ def make_dog():
                                fill=(40, 70, 30, 110))
     layer = Image.alpha_composite(layer,
                                   sh.filter(ImageFilter.GaussianBlur(10 * S)))
+    del sh  # free the full-size shadow layer promptly (peak memory)
     d = ImageDraw.Draw(layer)
 
     # ---- body (sitting puppy) ----
@@ -153,6 +155,7 @@ def make_dog():
     sd.ellipse(B(554, 700, 706, 950), fill=GOLD_DARK + (80,))
     layer = Image.alpha_composite(
         layer, shade.filter(ImageFilter.GaussianBlur(6 * S)))
+    del shade  # free the full-size shade layer promptly (peak memory)
     d = ImageDraw.Draw(layer)
     fur_strokes(d, 512, 790, 194, 190, 90,
                 [GOLD, GOLD_DARK, GOLD_LIGHT, GOLD_DEEP])
@@ -206,6 +209,7 @@ def make_dog():
             fill=(255, 150, 130, 60))
         head = Image.alpha_composite(head, bl.filter(
             ImageFilter.GaussianBlur(8 * S)))
+        del bl  # free the full-size blush layer promptly (peak memory)
         hd = ImageDraw.Draw(head)
 
     # ---- muzzle ----
@@ -290,6 +294,7 @@ def make_dog():
         wl = wl.rotate(sgn * 16, center=P(bx, by),
                        resample=Image.BICUBIC)
         wing = Image.alpha_composite(wing, wl)
+        del wl, wld  # free the full-size wing layer promptly (peak memory)
     # body, head dot and antennae (drawn last, on top of the wings)
     wd.line([P(bx, by - 46), P(bx, by + 24)], fill=DARK + (255,),
             width=6 * S)
@@ -304,6 +309,7 @@ def make_dog():
         wd.ellipse(B(tipx - 4, tipy - 4, tipx + 4, tipy + 4),
                    fill=DARK + (255,))
     head = Image.alpha_composite(head, wing)
+    del wing, wd  # free the full-size wing layer promptly (peak memory)
 
     # tilt the whole head (and butterfly) a touch to one side
     head = head.rotate(-7, center=P(hx, hy), resample=Image.BICUBIC)
@@ -321,6 +327,7 @@ def warm_light(img):
         d.ellipse([cx - r, cy - r, cx + r, cy + r],
                   fill=(255, 226, 150, a))
     img = Image.alpha_composite(img, ov)
+    del ov, d  # free the full-size wash layer promptly (peak memory)
     # vignette
     vg = Image.new("L", (CW, CW), 0)
     vd = ImageDraw.Draw(vg)
@@ -328,8 +335,11 @@ def warm_light(img):
                 int(1.18 * CW), int(1.18 * CW)], fill=255)
     vg = vg.filter(ImageFilter.GaussianBlur(120 * S))
     black = Image.new("RGBA", (CW, CW), (30, 20, 10, 255))
-    img = Image.composite(img, Image.alpha_composite(img, black),
+    darkened = Image.alpha_composite(img, black)
+    del black  # free the full-size black layer promptly (peak memory)
+    img = Image.composite(img, darkened,
                           vg.point(lambda p: 255 - int((255 - p) * 0.35)))
+    del darkened, vg, vd
     return img
 
 
